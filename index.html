@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Advanced all-in-one Random Generator — names, numbers, teams, wheel, dice, passwords, colors and more." />
+<title>RandomLab — Advanced Random Generator</title>
+<style>
+/* ============================================================
+   RandomLab — Advanced All-in-One Random Generator
+   Single-file app. Theming via CSS variables + glassmorphism.
+   ============================================================ */
+
+/* ---------- Design tokens / theme ---------- */
+:root{
+  --radius: 18px;
+  --radius-sm: 12px;
+  --gap: 18px;
+  --sidebar-w: 248px;
+  --transition: .25s cubic-bezier(.4,0,.2,1);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --shadow: 0 10px 40px rgba(0,0,0,.25);
+}
+
+[data-theme="dark"]{
+  --bg-1:#0b1020; --bg-2:#131a32; --bg-3:#1c2444;
+  --grad-1:#6d5efc; --grad-2:#23d5ee; --grad-3:#ff7eb3;
+  --text:#eef1ff; --text-dim:#9aa3c7;
+  --glass:rgba(255,255,255,.06); --glass-strong:rgba(255,255,255,.10);
+  --border:rgba(255,255,255,.12);
+  --card:rgba(255,255,255,.05);
+  --input:rgba(255,255,255,.07);
+  --accent:#6d5efc; --accent-2:#23d5ee; --good:#3ad29f; --warn:#ffb74d; --bad:#ff5d7a;
+}
+[data-theme="light"]{
+  --bg-1:#eef1fb; --bg-2:#e3e8f7; --bg-3:#dfe5f6;
+  --grad-1:#6d5efc; --grad-2:#23a7ee; --grad-3:#ff7eb3;
+  --text:#16203a; --text-dim:#5a6486;
+  --glass:rgba(255,255,255,.55); --glass-strong:rgba(255,255,255,.78);
+  --border:rgba(20,30,70,.12);
+  --card:rgba(255,255,255,.65);
+  --input:rgba(255,255,255,.8);
+  --accent:#5847e6; --accent-2:#0f9bd1; --good:#1aa97a; --warn:#d98a16; --bad:#e03e5e;
+  --shadow: 0 10px 40px rgba(40,50,90,.15);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--font);
+  color:var(--text);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, color-mix(in srgb,var(--grad-1) 35%, transparent), transparent 60%),
+    radial-gradient(1000px 500px at 110% 10%, color-mix(in srgb,var(--grad-2) 30%, transparent), transparent 55%),
+    radial-gradient(900px 700px at 50% 120%, color-mix(in srgb,var(--grad-3) 22%, transparent), transparent 60%),
+    linear-gradient(160deg,var(--bg-1),var(--bg-2) 55%, var(--bg-3));
+  background-attachment:fixed;
+  min-height:100vh;
+  transition:background var(--transition), color var(--transition);
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- Layout ---------- */
+.app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;min-height:100vh}
+
+/* Sidebar */
+.sidebar{
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  background:var(--glass);border-right:1px solid var(--border);
+  padding:20px 14px;display:flex;flex-direction:column;gap:6px;z-index:30;
+}
+.brand{display:flex;align-items:center;gap:12px;padding:6px 8px 16px}
+.brand .logo{
+  width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--grad-1),var(--grad-2));
+  font-size:22px;box-shadow:0 6px 18px color-mix(in srgb,var(--grad-1) 50%, transparent);
+}
+.brand h1{font-size:18px;font-weight:800;letter-spacing:.4px}
+.brand small{display:block;color:var(--text-dim);font-weight:500;font-size:11px}
+.nav-group-label{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:var(--text-dim);padding:14px 12px 4px;font-weight:700}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;
+  cursor:pointer;color:var(--text-dim);font-weight:600;font-size:14px;
+  border:1px solid transparent;transition:var(--transition);user-select:none;
+}
+.nav-item:hover{background:var(--glass-strong);color:var(--text)}
+.nav-item.active{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--grad-1) 35%,transparent),color-mix(in srgb,var(--grad-2) 22%,transparent));
+  color:var(--text);border-color:var(--border);box-shadow:var(--shadow)
+}
+.nav-item .ic{font-size:18px;width:22px;text-align:center}
+
+/* Main */
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;
+  padding:14px 26px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  background:var(--glass);border-bottom:1px solid var(--border);
+}
+.topbar .menu-btn{display:none}
+.search{
+  flex:1;max-width:420px;display:flex;align-items:center;gap:8px;
+  background:var(--input);border:1px solid var(--border);border-radius:12px;padding:9px 14px;
+}
+.search input{background:transparent;border:0;outline:0;color:var(--text);width:100%;font-size:14px}
+.search input::placeholder{color:var(--text-dim)}
+.topbar .spacer{flex:1}
+.icon-btn{
+  width:42px;height:42px;border-radius:12px;display:grid;place-items:center;cursor:pointer;
+  background:var(--input);border:1px solid var(--border);color:var(--text);font-size:18px;
+  transition:var(--transition);
+}
+.icon-btn:hover{background:var(--glass-strong);transform:translateY(-1px)}
+.lang-select{
+  background:var(--input);border:1px solid var(--border);color:var(--text);
+  border-radius:12px;padding:0 10px;height:42px;font-weight:600;cursor:pointer;font-size:13px
+}
+
+.content{padding:26px;max-width:1200px;width:100%;margin:0 auto}
+.page{display:none;animation:fade .4s ease}
+.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.page-head{margin-bottom:20px}
+.page-head h2{font-size:26px;font-weight:800;letter-spacing:.3px}
+.page-head p{color:var(--text-dim);margin-top:4px;font-size:14px}
+
+/* ---------- Cards & generic UI ---------- */
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:22px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow);
+}
+.grid{display:grid;gap:var(--gap)}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.grid-3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.col{display:flex;flex-direction:column;gap:10px}
+label.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--text-dim)}
+input[type=text],input[type=number],input[type=password],input[type=date],input[type=time],select,textarea{
+  background:var(--input);border:1px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--text);padding:11px 13px;font-size:14px;outline:none;font-family:var(--font);
+  transition:var(--transition);width:100%;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+textarea{resize:vertical;min-height:90px;line-height:1.5}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 18px;border-radius:12px;border:1px solid var(--border);cursor:pointer;
+  font-weight:700;font-size:14px;font-family:var(--font);color:var(--text);background:var(--input);
+  transition:var(--transition);user-select:none;
+}
+.btn:hover{transform:translateY(-2px);background:var(--glass-strong)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.primary{
+  background:linear-gradient(135deg,var(--grad-1),var(--grad-2));border-color:transparent;color:#fff;
+  box-shadow:0 8px 22px color-mix(in srgb,var(--grad-1) 45%,transparent)
+}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.btn.sm{padding:7px 12px;font-size:12px;border-radius:10px}
+.btn.lg{padding:15px 28px;font-size:16px}
+.btn.block{width:100%}
+
+.chip{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+  background:var(--glass-strong);border:1px solid var(--border);font-size:12px;font-weight:600;
+}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600}
+.switch input{display:none}
+.switch .track{width:42px;height:24px;border-radius:999px;background:var(--input);border:1px solid var(--border);position:relative;transition:var(--transition)}
+.switch .track::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--text-dim);transition:var(--transition)}
+.switch input:checked + .track{background:linear-gradient(135deg,var(--grad-1),var(--grad-2))}
+.switch input:checked + .track::after{transform:translateX(18px);background:#fff}
+
+.result-box{
+  margin-top:16px;padding:18px;border-radius:var(--radius-sm);background:var(--glass-strong);
+  border:1px solid var(--border);min-height:60px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+}
+.big-result{
+  font-size:clamp(34px,7vw,64px);font-weight:900;letter-spacing:1px;
+  background:linear-gradient(135deg,var(--grad-1),var(--grad-2),var(--grad-3));
+  -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1;
+}
+.pill-result{padding:8px 16px;border-radius:999px;background:linear-gradient(135deg,var(--grad-1),var(--grad-2));color:#fff;font-weight:800;font-size:18px}
+
+.list{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:340px;overflow:auto}
+.list-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+  background:var(--input);border:1px solid var(--border);
+}
+.list-item .grow{flex:1;font-weight:600}
+.list-item.win{background:linear-gradient(135deg,color-mix(in srgb,var(--good) 30%,transparent),transparent);border-color:var(--good)}
+.mini-input{width:70px!important;padding:6px 8px!important;text-align:center}
+.tag{font-size:11px;color:var(--text-dim);font-weight:700}
+
+.muted{color:var(--text-dim)}
+.center{text-align:center}
+.mt{margin-top:14px}.mt-lg{margin-top:22px}
+.divider{height:1px;background:var(--border);margin:16px 0}
+.hidden{display:none!important}
+.scrolltable{overflow:auto;border-radius:var(--radius-sm)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border)}
+th{color:var(--text-dim);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+
+/* Stats */
+.stat{display:flex;flex-direction:column;gap:4px}
+.stat .num{font-size:30px;font-weight:900;background:linear-gradient(135deg,var(--grad-1),var(--grad-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat .lbl{color:var(--text-dim);font-size:12px;font-weight:600}
+.bar-row{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:13px}
+.bar-row .name{width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.bar-track{flex:1;height:12px;border-radius:999px;background:var(--input);overflow:hidden}
+.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--grad-1),var(--grad-2));transition:width .6s}
+
+/* Toast */
+.toasts{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:10px;z-index:1000}
+.toast{
+  padding:13px 18px;border-radius:12px;background:var(--glass-strong);border:1px solid var(--border);
+  backdrop-filter:blur(14px);box-shadow:var(--shadow);font-weight:600;font-size:14px;animation:slideIn .3s ease;
+  display:flex;align-items:center;gap:10px;max-width:340px;
+}
+.toast.good{border-color:var(--good)} .toast.bad{border-color:var(--bad)}
+@keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:none;opacity:1}}
+
+/* Dice */
+.dice{
+  width:78px;height:78px;border-radius:16px;display:grid;place-items:center;font-size:34px;font-weight:900;
+  background:linear-gradient(135deg,var(--grad-1),var(--grad-2));color:#fff;box-shadow:var(--shadow);
+}
+.dice.rolling{animation:shake .5s ease}
+@keyframes shake{0%,100%{transform:none}20%{transform:rotate(-18deg) scale(1.08)}40%{transform:rotate(14deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(8deg)}}
+
+/* Card */
+.playing-card{
+  width:96px;height:134px;border-radius:12px;background:#fff;color:#111;position:relative;
+  box-shadow:var(--shadow);display:grid;place-items:center;font-size:46px;font-weight:800;
+}
+.playing-card .corner{position:absolute;font-size:14px;font-weight:800;line-height:1}
+.playing-card .tl{top:7px;left:9px}.playing-card .br{bottom:7px;right:9px;transform:rotate(180deg)}
+.playing-card.red{color:#e0245e}.playing-card.black{color:#1a1a1a}
+
+/* Coin */
+.coin{
+  width:90px;height:90px;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:900;color:#5a3d00;
+  background:radial-gradient(circle at 35% 30%, #ffe08a, #f5b932 60%, #c8881a);box-shadow:var(--shadow);
+}
+.coin.flipping{animation:flip 1s ease}
+@keyframes flip{0%{transform:rotateY(0)}100%{transform:rotateY(1440deg)}}
+
+/* Wheel */
+.wheel-wrap{position:relative;width:min(420px,86vw);aspect-ratio:1;margin:0 auto}
+#wheelCanvas{width:100%;height:100%;border-radius:50%;box-shadow:var(--shadow);transition:transform 5s cubic-bezier(.17,.67,.18,.99)}
+.wheel-pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:34px;z-index:5;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.wheel-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:var(--glass-strong);border:3px solid var(--border);display:grid;place-items:center;font-weight:800;font-size:12px;backdrop-filter:blur(6px);cursor:pointer}
+
+/* Color swatches */
+.swatch{height:90px;border-radius:var(--radius-sm);box-shadow:var(--shadow);cursor:pointer;position:relative;border:1px solid var(--border)}
+.swatch .code{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.45);color:#fff;font-size:11px;padding:5px 8px;font-weight:700;border-radius:0 0 var(--radius-sm) var(--radius-sm);text-align:center}
+.palette{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+
+/* Color picker output */
+.color-preview{height:130px;border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--border)}
+
+.fav-star{cursor:pointer;font-size:18px;color:var(--text-dim);transition:var(--transition)}
+.fav-star.on{color:#ffcf3a;text-shadow:0 0 10px rgba(255,207,58,.6)}
+
+kbd{background:var(--input);border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:700;font-family:var(--font)}
+
+/* Modal */
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);display:none;place-items:center;z-index:500;padding:20px}
+.modal-back.show{display:grid}
+.modal{max-width:520px;width:100%;animation:fade .3s ease}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background:var(--text-dim)}
+
+/* Mobile */
+@media(max-width:880px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);width:260px;transition:transform var(--transition)}
+  .sidebar.open{transform:none}
+  .topbar .menu-btn{display:grid}
+  .content{padding:18px}
+  .sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:25;display:none}
+  .sidebar-overlay.show{display:block}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">🎲</div>
+      <div><h1>RandomLab</h1><small data-i18n="tagline">All-in-one randomizer</small></div>
+    </div>
+    <div class="nav-group-label" data-i18n="grp_overview">Overview</div>
+    <div class="nav-item active" data-page="dashboard"><span class="ic">📊</span><span data-i18n="nav_dashboard">Dashboard</span></div>
+    <div class="nav-group-label" data-i18n="grp_pickers">Pickers</div>
+    <div class="nav-item" data-page="names"><span class="ic">🏷️</span><span data-i18n="nav_names">Name Picker</span></div>
+    <div class="nav-item" data-page="numbers"><span class="ic">🔢</span><span data-i18n="nav_numbers">Number Generator</span></div>
+    <div class="nav-item" data-page="teams"><span class="ic">👥</span><span data-i18n="nav_teams">Team Generator</span></div>
+    <div class="nav-item" data-page="decision"><span class="ic">🤔</span><span data-i18n="nav_decision">Decision Maker</span></div>
+    <div class="nav-item" data-page="wheel"><span class="ic">🎡</span><span data-i18n="nav_wheel">Lucky Wheel</span></div>
+    <div class="nav-group-label" data-i18n="grp_games">Games & Tools</div>
+    <div class="nav-item" data-page="dice"><span class="ic">🎲</span><span data-i18n="nav_dice">Cards & Dice</span></div>
+    <div class="nav-item" data-page="password"><span class="ic">🔐</span><span data-i18n="nav_password">Password</span></div>
+    <div class="nav-item" data-page="color"><span class="ic">🎨</span><span data-i18n="nav_color">Color</span></div>
+    <div class="nav-item" data-page="datetime"><span class="ic">📅</span><span data-i18n="nav_datetime">Date & Time</span></div>
+    <div class="nav-item" data-page="text"><span class="ic">💬</span><span data-i18n="nav_text">Text & Emoji</span></div>
+    <div class="nav-group-label" data-i18n="grp_data">Data</div>
+    <div class="nav-item" data-page="favorites"><span class="ic">⭐</span><span data-i18n="nav_favorites">Favorites</span></div>
+    <div class="nav-item" data-page="history"><span class="ic">🕘</span><span data-i18n="nav_history">History</span></div>
+    <div class="nav-item" data-page="settings"><span class="ic">⚙️</span><span data-i18n="nav_settings">Settings</span></div>
+    <div style="flex:1"></div>
+    <div class="muted center" style="font-size:11px;padding:10px">RandomLab v1.0 · ❤️</div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- ===================== MAIN ===================== -->
+  <div class="main">
+    <header class="topbar">
+      <div class="icon-btn menu-btn" id="menuBtn">☰</div>
+      <div class="search">
+        <span>🔍</span>
+        <input id="globalSearch" placeholder="Search modules… (press /)" data-i18n-ph="search_ph" />
+      </div>
+      <div class="spacer"></div>
+      <select class="lang-select" id="langSelect" title="Language">
+        <option value="en">🇬🇧 EN</option>
+        <option value="vi">🇻🇳 VI</option>
+        <option value="es">🇪🇸 ES</option>
+      </select>
+      <div class="icon-btn" id="themeBtn" title="Toggle theme">🌙</div>
+    </header>
+
+    <div class="content">
+
+      <!-- ========== DASHBOARD ========== -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-head"><h2 data-i18n="dash_title">Dashboard</h2><p data-i18n="dash_sub">Your randomization stats at a glance.</p></div>
+        <div class="grid grid-3">
+          <div class="card stat"><div class="num" id="statTotal">0</div><div class="lbl" data-i18n="stat_total">Total generations</div></div>
+          <div class="card stat"><div class="num" id="statToday">0</div><div class="lbl" data-i18n="stat_today">Today</div></div>
+          <div class="card stat"><div class="num" id="statFav">0</div><div class="lbl" data-i18n="stat_fav">Favorites saved</div></div>
+        </div>
+        <div class="grid grid-2 mt-lg">
+          <div class="card">
+            <h3 data-i18n="dash_usage">Usage by module</h3>
+            <div id="usageChart" class="mt"></div>
+          </div>
+          <div class="card">
+            <h3 data-i18n="dash_recent">Recent activity</h3>
+            <div class="list" id="dashRecent"></div>
+          </div>
+        </div>
+        <div class="card mt-lg">
+          <h3 data-i18n="dash_quick">Quick actions</h3>
+          <div class="row mt">
+            <button class="btn" data-jump="names">🏷️ Pick a name</button>
+            <button class="btn" data-jump="numbers">🔢 Random number</button>
+            <button class="btn" data-jump="wheel">🎡 Spin wheel</button>
+            <button class="btn" data-jump="dice">🎲 Roll dice</button>
+            <button class="btn" data-jump="password">🔐 Password</button>
+            <button class="btn" data-jump="color">🎨 Color</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== NAME PICKER ========== -->
+      <section class="page" id="page-names">
+        <div class="page-head"><h2 data-i18n="nav_names">Name Picker</h2><p data-i18n="names_sub">Add names, set weights, and pick winners fairly.</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="row">
+              <input type="text" id="nameInput" placeholder="Type a name and press Enter" data-i18n-ph="names_add_ph" />
+              <button class="btn primary" id="nameAddBtn">＋ Add</button>
+            </div>
+            <details class="mt">
+              <summary class="muted" style="cursor:pointer" data-i18n="names_bulk">Paste / import multiple</summary>
+              <textarea id="namePaste" class="mt" placeholder="One name per line, or comma-separated"></textarea>
+              <div class="row mt">
+                <button class="btn sm" id="namePasteBtn" data-i18n="names_addpaste">Add pasted</button>
+                <label class="btn sm" style="cursor:pointer">📂 Import CSV/TXT
+                  <input type="file" id="nameFile" accept=".csv,.txt" class="hidden" />
+                </label>
+                <button class="btn sm ghost" id="nameClear" data-i18n="names_clear">Clear all</button>
+              </div>
+            </details>
+            <div class="divider"></div>
+            <div class="row" style="justify-content:space-between">
+              <label class="switch"><input type="checkbox" id="nameWeighted" /><span class="track"></span><span data-i18n="names_weighted">Weighted mode</span></label>
+              <label class="switch"><input type="checkbox" id="nameRemove" checked /><span class="track"></span><span data-i18n="names_remove">Remove winner</span></label>
+            </div>
+            <div class="row mt">
+              <input type="number" id="nameCount" min="1" value="1" class="mini-input" title="Winners to pick" />
+              <span class="muted" data-i18n="names_winners">winners</span>
+              <span class="spacer" style="flex:1"></span>
+              <span class="chip"><span id="nameCountLabel">0</span> <span data-i18n="names_names">names</span></span>
+            </div>
+            <div class="list" id="nameList"></div>
+          </div>
+          <div class="card">
+            <h3 data-i18n="names_draw">Draw</h3>
+            <div class="result-box center" id="nameResult"><span class="muted" data-i18n="names_noresult">No winner yet</span></div>
+            <button class="btn primary lg block mt" id="namePick">🎯 <span data-i18n="names_pick">Pick winner(s)</span></button>
+            <div class="divider"></div>
+            <h4 data-i18n="names_history">Selection history</h4>
+            <div class="list" id="nameHistory"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== NUMBER GENERATOR ========== -->
+      <section class="page" id="page-numbers">
+        <div class="page-head"><h2 data-i18n="nav_numbers">Number Generator</h2><p data-i18n="num_sub">Generate numbers with full control.</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="row">
+              <label class="field" style="flex:1">Min <input type="number" id="numMin" value="1" /></label>
+              <label class="field" style="flex:1">Max <input type="number" id="numMax" value="100" /></label>
+            </div>
+            <label class="field mt">Count <input type="number" id="numCount" value="1" min="1" /></label>
+            <div class="col mt">
+              <label class="switch"><input type="checkbox" id="numUnique" /><span class="track"></span><span data-i18n="num_unique">Unique numbers (no repeat)</span></label>
+              <label class="switch"><input type="checkbox" id="numDecimal" /><span class="track"></span><span data-i18n="num_decimal">Decimal mode</span></label>
+              <label class="field" id="numDecPlacesWrap" style="display:none">Decimal places <input type="number" id="numDecPlaces" value="2" min="1" max="10" /></label>
+            </div>
+            <button class="btn primary lg block mt-lg" id="numGen">🎰 <span data-i18n="num_gen">Generate</span></button>
+          </div>
+          <div class="card center">
+            <h3 data-i18n="num_result">Result</h3>
+            <div class="result-box center" id="numResult" style="justify-content:center;min-height:120px"><span class="muted">—</span></div>
+            <div class="muted mt" id="numSum"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== TEAM GENERATOR ========== -->
+      <section class="page" id="page-teams">
+        <div class="page-head"><h2 data-i18n="nav_teams">Team Generator</h2><p data-i18n="team_sub">Split people into balanced teams.</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <label class="field">People (one per line)
+              <textarea id="teamPeople" placeholder="Alice&#10;Bob&#10;Charlie&#10;Dana"></textarea>
+            </label>
+            <div class="row mt">
+              <label class="field" style="flex:1" data-i18n="team_mode_label">Split by
+                <select id="teamMode">
+                  <option value="count" data-i18n="team_bycount">Number of teams</option>
+                  <option value="size" data-i18n="team_bysize">People per team</option>
+                </select>
+              </label>
+              <label class="field" style="flex:1"><span id="teamValLabel">Teams</span><input type="number" id="teamVal" value="2" min="1" /></label>
+            </div>
+            <label class="switch mt"><input type="checkbox" id="teamNames" /><span class="track"></span><span data-i18n="team_customnames">Use custom team names</span></label>
+            <input type="text" id="teamNamesInput" class="mt hidden" placeholder="Red, Blue, Green (comma separated)" />
+            <button class="btn primary lg block mt-lg" id="teamGen">⚡ <span data-i18n="team_gen">Generate teams</span></button>
+          </div>
+          <div class="card">
+            <h3 data-i18n="team_result">Teams</h3>
+            <div id="teamResult" class="grid grid-3 mt"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== DECISION MAKER ========== -->
+      <section class="page" id="page-decision">
+        <div class="page-head"><h2 data-i18n="nav_decision">Decision Maker</h2><p data-i18n="dec_sub">Can't decide? Let randomness choose.</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <label class="field">Options (one per line)
+              <textarea id="decOptions" placeholder="Pizza&#10;Sushi&#10;Burger&#10;Tacos"></textarea>
+            </label>
+            <button class="btn primary lg block mt-lg" id="decGo">🎯 <span data-i18n="dec_go">Decide for me</span></button>
+          </div>
+          <div class="card center" style="display:flex;flex-direction:column;justify-content:center">
+            <div class="muted" data-i18n="dec_thinking">The chosen one is…</div>
+            <div class="big-result mt" id="decResult">?</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== LUCKY WHEEL ========== -->
+      <section class="page" id="page-wheel">
+        <div class="page-head"><h2 data-i18n="nav_wheel">Lucky Wheel</h2><p data-i18n="wheel_sub">Spin the wheel of fortune.</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <label class="field">Entries (one per line)
+              <textarea id="wheelEntries" placeholder="Prize A&#10;Prize B&#10;Prize C&#10;Try again"></textarea>
+            </label>
+            <div class="row mt">
+              <label class="switch"><input type="checkbox" id="wheelSound" checked /><span class="track"></span><span data-i18n="wheel_sound">Sound</span></label>
+              <label class="switch"><input type="checkbox" id="wheelRemove" /><span class="track"></span><span data-i18n="wheel_remove">Remove winner</span></label>
+              <button class="btn sm" id="wheelShuffle" data-i18n="wheel_shuffle">🔀 Shuffle colors</button>
+            </div>
+            <button class="btn primary lg block mt-lg" id="wheelUpdate" data-i18n="wheel_update">↻ Update wheel</button>
+          </div>
+          <div class="card center">
+            <div class="wheel-wrap">
+              <div class="wheel-pointer">🔻</div>
+              <canvas id="wheelCanvas" width="500" height="500"></canvas>
+              <div class="wheel-center" id="wheelSpin" data-i18n="wheel_spin">SPIN</div>
+            </div>
+            <div class="pill-result mt-lg" id="wheelResult" style="display:none"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== DICE & CARDS ========== -->
+      <section class="page" id="page-dice">
+        <div class="page-head"><h2 data-i18n="nav_dice">Cards & Dice</h2><p data-i18n="dice_sub">Dice, playing cards, and coin flips.</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3>🎲 <span data-i18n="dice_dice">Dice</span></h3>
+            <div class="row mt">
+              <label class="field" style="flex:1">Type
+                <select id="diceType"><option>D4</option><option>D6</option><option>D8</option><option>D10</option><option>D12</option><option selected>D20</option><option>D100</option></select>
+              </label>
+              <label class="field" style="flex:1">How many <input type="number" id="diceCount" value="2" min="1" max="12" /></label>
+            </div>
+            <button class="btn primary block mt" id="diceRoll">🎲 <span data-i18n="dice_roll">Roll</span></button>
+            <div class="result-box mt" id="diceResult" style="justify-content:center"></div>
+            <div class="center muted mt" id="diceTotal"></div>
+          </div>
+          <div class="card">
+            <h3>🃏 <span data-i18n="dice_card">Card & Coin</span></h3>
+            <div class="row mt">
+              <button class="btn block" id="cardDraw">🃏 <span data-i18n="dice_drawcard">Draw card</span></button>
+              <button class="btn block" id="coinFlip">🪙 <span data-i18n="dice_coin">Flip coin</span></button>
+            </div>
+            <div class="result-box mt" id="cardResult" style="justify-content:center;min-height:150px"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PASSWORD ========== -->
+      <section class="page" id="page-password">
+        <div class="page-head"><h2 data-i18n="nav_password">Password Generator</h2><p data-i18n="pw_sub">Create strong, secure passwords.</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <label class="field">Length: <span id="pwLenVal">16</span>
+              <input type="range" id="pwLen" min="4" max="64" value="16" />
+            </label>
+            <div class="col mt">
+              <label class="switch"><input type="checkbox" id="pwUpper" checked /><span class="track"></span>A-Z Uppercase</label>
+              <label class="switch"><input type="checkbox" id="pwLower" checked /><span class="track"></span>a-z Lowercase</label>
+              <label class="switch"><input type="checkbox" id="pwNum" checked /><span class="track"></span>0-9 Numbers</label>
+              <label class="switch"><input type="checkbox" id="pwSym" checked /><span class="track"></span>!@# Symbols</label>
+              <label class="switch"><input type="checkbox" id="pwNoSimilar" /><span class="track"></span><span data-i18n="pw_nosimilar">Exclude similar (Il1O0)</span></label>
+            </div>
+            <button class="btn primary lg block mt-lg" id="pwGen">🔐 <span data-i18n="pw_gen">Generate</span></button>
+          </div>
+          <div class="card center" style="display:flex;flex-direction:column;justify-content:center">
+            <div class="result-box" id="pwResult" style="justify-content:center;font-size:22px;font-weight:800;word-break:break-all;font-family:monospace"><span class="muted">—</span></div>
+            <div class="mt"><span class="muted" data-i18n="pw_strength">Strength: </span><b id="pwStrength">—</b></div>
+            <div class="bar-track mt" style="max-width:300px;margin:10px auto"><div class="bar-fill" id="pwStrengthBar" style="width:0%"></div></div>
+            <button class="btn sm mt" id="pwCopy">📋 <span data-i18n="copy">Copy</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== COLOR ========== -->
+      <section class="page" id="page-color">
+        <div class="page-head"><h2 data-i18n="nav_color">Color Generator</h2><p data-i18n="color_sub">Random colors & palettes.</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="color-preview" id="colorPreview"></div>
+            <div class="row mt">
+              <div class="chip" id="colorHex" style="cursor:pointer">HEX</div>
+              <div class="chip" id="colorRgb" style="cursor:pointer">RGB</div>
+              <div class="chip" id="colorHsl" style="cursor:pointer">HSL</div>
+            </div>
+            <div class="row mt-lg">
+              <button class="btn primary" id="colorGen">🎨 <span data-i18n="color_gen">Random color</span></button>
+              <button class="btn" id="colorPalette" data-i18n="color_palette">🎨 Palette</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3 data-i18n="color_paltitle">Palette</h3>
+            <div class="palette mt" id="colorPaletteBox"></div>
+            <p class="muted mt" data-i18n="color_tip">Click any swatch to copy its HEX.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== DATE & TIME ========== -->
+      <section class="page" id="page-datetime">
+        <div class="page-head"><h2 data-i18n="nav_datetime">Date & Time</h2><p data-i18n="dt_sub">Random moments in time.</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3 data-i18n="dt_date">Random date</h3>
+            <div class="row mt">
+              <label class="field" style="flex:1">From <input type="date" id="dtFrom" /></label>
+              <label class="field" style="flex:1">To <input type="date" id="dtTo" /></label>
+            </div>
+            <button class="btn primary block mt" id="dtDateGen">📅 <span data-i18n="dt_gendate">Generate date</span></button>
+            <div class="result-box center mt" id="dtDateResult" style="justify-content:center"><span class="muted">—</span></div>
+          </div>
+          <div class="card">
+            <h3 data-i18n="dt_time">Random time</h3>
+            <button class="btn primary block mt" id="dtTimeGen">⏰ <span data-i18n="dt_gentime">Generate time</span></button>
+            <div class="result-box center mt" id="dtTimeResult" style="justify-content:center;min-height:90px"><span class="muted">—</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== TEXT & EMOJI ========== -->
+      <section class="page" id="page-text">
+        <div class="page-head"><h2 data-i18n="nav_text">Text & Emoji</h2><p data-i18n="text_sub">Quotes, custom picks, and emoji.</p></div>
+        <div class="grid grid-3">
+          <div class="card center">
+            <h3 data-i18n="text_quote">Random quote</h3>
+            <div class="result-box mt" id="quoteResult" style="min-height:120px;font-style:italic"><span class="muted">—</span></div>
+            <button class="btn primary block mt" id="quoteGen">💬 <span data-i18n="text_genquote">New quote</span></button>
+          </div>
+          <div class="card center">
+            <h3 data-i18n="text_emoji">Random emoji</h3>
+            <div class="result-box center mt" id="emojiResult" style="justify-content:center;font-size:54px;min-height:120px">🎲</div>
+            <div class="row mt" style="justify-content:center">
+              <input type="number" id="emojiCount" value="1" min="1" max="20" class="mini-input" />
+              <button class="btn primary" id="emojiGen">😀 <span data-i18n="text_genemoji">Generate</span></button>
+            </div>
+          </div>
+          <div class="card">
+            <h3 data-i18n="text_custom">Custom text pick</h3>
+            <textarea id="textCustom" class="mt" placeholder="One item per line"></textarea>
+            <button class="btn primary block mt" id="textGen">🎯 <span data-i18n="text_genpick">Pick one</span></button>
+            <div class="result-box center mt" id="textResult" style="justify-content:center"><span class="muted">—</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== FAVORITES ========== -->
+      <section class="page" id="page-favorites">
+        <div class="page-head"><h2 data-i18n="nav_favorites">Favorites</h2><p data-i18n="fav_sub">Results you starred.</p></div>
+        <div class="card"><div class="list" id="favList"></div></div>
+      </section>
+
+      <!-- ========== HISTORY ========== -->
+      <section class="page" id="page-history">
+        <div class="page-head"><h2 data-i18n="nav_history">History</h2><p data-i18n="hist_sub">Everything you've generated.</p></div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <input type="text" id="histSearch" placeholder="Filter history…" style="max-width:280px" />
+            <button class="btn danger sm" id="histClear" data-i18n="hist_clear">🗑 Clear history</button>
+          </div>
+          <div class="scrolltable mt">
+            <table><thead><tr><th data-i18n="hist_time">Time</th><th data-i18n="hist_module">Module</th><th data-i18n="hist_result">Result</th><th></th></tr></thead>
+            <tbody id="histBody"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== SETTINGS ========== -->
+      <section class="page" id="page-settings">
+        <div class="page-head"><h2 data-i18n="nav_settings">Settings</h2><p data-i18n="set_sub">Theme, data, and shortcuts.</p></div>
+        <div class="grid grid-2">
+          <div class="card">
+            <h3 data-i18n="set_appearance">Appearance</h3>
+            <label class="switch mt"><input type="checkbox" id="setTheme" /><span class="track"></span><span data-i18n="set_dark">Dark mode</span></label>
+            <div class="divider"></div>
+            <h3 data-i18n="set_data">Data management</h3>
+            <div class="row mt">
+              <button class="btn" id="exportBtn">⬇️ <span data-i18n="set_export">Export data</span></button>
+              <label class="btn" style="cursor:pointer">⬆️ <span data-i18n="set_import">Import data</span>
+                <input type="file" id="importFile" accept=".json" class="hidden" />
+              </label>
+              <button class="btn danger" id="resetBtn">⚠️ <span data-i18n="set_reset">Reset everything</span></button>
+            </div>
+          </div>
+          <div class="card">
+            <h3 data-i18n="set_shortcuts">Keyboard shortcuts</h3>
+            <table class="mt">
+              <tr><td><kbd>/</kbd></td><td data-i18n="sc_search">Focus search</td></tr>
+              <tr><td><kbd>G</kbd></td><td data-i18n="sc_gen">Generate / pick on current module</td></tr>
+              <tr><td><kbd>D</kbd></td><td data-i18n="sc_theme">Toggle dark / light</td></tr>
+              <tr><td><kbd>1</kbd> … <kbd>9</kbd></td><td data-i18n="sc_nav">Jump to module</td></tr>
+              <tr><td><kbd>Esc</kbd></td><td data-i18n="sc_esc">Close menus</td></tr>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+/* ============================================================
+   RandomLab — application logic
+   ============================================================ */
+"use strict";
+
+/* ---------- Secure-ish randomness helpers ---------- */
+const RNG = {
+  // float in [0,1) using crypto when available
+  float(){
+    if(window.crypto && crypto.getRandomValues){
+      const u = new Uint32Array(1); crypto.getRandomValues(u);
+      return u[0] / 4294967296;
+    }
+    return Math.random();
+  },
+  int(min,max){ return Math.floor(this.float()*(max-min+1))+min; }, // inclusive
+  pick(arr){ return arr[this.int(0,arr.length-1)]; },
+  shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){const j=this.int(0,i);[a[i],a[j]]=[a[j],a[i]];} return a; },
+  // weighted pick: items=[{value, weight}]
+  weighted(items){
+    const total = items.reduce((s,x)=>s+Math.max(0,x.weight),0);
+    if(total<=0) return this.pick(items).value;
+    let r = this.float()*total;
+    for(const it of items){ r-=Math.max(0,it.weight); if(r<=0) return it.value; }
+    return items[items.length-1].value;
+  }
+};
+
+/* ---------- Persistent store ---------- */
+const DEFAULT_STATE = {
+  theme:'dark', lang:'en',
+  names:[],            // {name, weight}
+  history:[],          // {t, module, result}
+  favorites:[],        // {t, module, result}
+  usage:{},            // module -> count
+};
+let S = load();
+function load(){
+  try{ const raw = localStorage.getItem('randomlab'); if(raw) return Object.assign({},DEFAULT_STATE,JSON.parse(raw)); }
+  catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+function save(){ try{ localStorage.setItem('randomlab', JSON.stringify(S)); }catch(e){} }
+
+/* ---------- i18n ---------- */
+const I18N = {
+  en:{ tagline:"All-in-one randomizer", search_ph:"Search modules… (press /)",
+    grp_overview:"Overview", grp_pickers:"Pickers", grp_games:"Games & Tools", grp_data:"Data",
+    copy:"Copy" },
+  vi:{ tagline:"Trình tạo ngẫu nhiên", nav_dashboard:"Bảng điều khiển", nav_names:"Chọn tên",
+    nav_numbers:"Tạo số", nav_teams:"Chia đội", nav_decision:"Quyết định", nav_wheel:"Vòng quay",
+    nav_dice:"Xúc xắc & Bài", nav_password:"Mật khẩu", nav_color:"Màu sắc", nav_datetime:"Ngày & Giờ",
+    nav_text:"Văn bản & Emoji", nav_favorites:"Yêu thích", nav_history:"Lịch sử", nav_settings:"Cài đặt",
+    grp_overview:"Tổng quan", grp_pickers:"Bộ chọn", grp_games:"Trò chơi & Công cụ", grp_data:"Dữ liệu",
+    dash_title:"Bảng điều khiển", search_ph:"Tìm mô-đun… (nhấn /)", copy:"Sao chép",
+    stat_total:"Tổng số lần tạo", stat_today:"Hôm nay", stat_fav:"Mục yêu thích",
+    names_pick:"Chọn người thắng", num_gen:"Tạo", team_gen:"Tạo đội", dec_go:"Chọn giúp tôi",
+    pw_gen:"Tạo", color_gen:"Màu ngẫu nhiên", dice_roll:"Tung", tagline_x:"" },
+  es:{ tagline:"Generador aleatorio", nav_dashboard:"Panel", nav_names:"Selector de nombres",
+    nav_numbers:"Números", nav_teams:"Equipos", nav_decision:"Decisión", nav_wheel:"Ruleta",
+    nav_dice:"Dados y Cartas", nav_password:"Contraseña", nav_color:"Color", nav_datetime:"Fecha y Hora",
+    nav_text:"Texto y Emoji", nav_favorites:"Favoritos", nav_history:"Historial", nav_settings:"Ajustes",
+    grp_overview:"Resumen", grp_pickers:"Selectores", grp_games:"Juegos y Herramientas", grp_data:"Datos",
+    search_ph:"Buscar módulos… (pulsa /)", copy:"Copiar" }
+};
+function t(key){ const l=I18N[S.lang]||{}; return l[key] || I18N.en[key] || key; }
+function applyLang(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k=el.getAttribute('data-i18n'); const v=(I18N[S.lang]||{})[k];
+    if(v) el.textContent=v;
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{
+    const k=el.getAttribute('data-i18n-ph'); const v=t(k); if(v) el.setAttribute('placeholder',v);
+  });
+  document.getElementById('langSelect').value=S.lang;
+}
+
+/* ---------- Toast ---------- */
+function toast(msg,type=''){
+  const box=document.getElementById('toasts');
+  const el=document.createElement('div'); el.className='toast '+type;
+  el.innerHTML=`<span>${type==='good'?'✅':type==='bad'?'⚠️':'ℹ️'}</span><span>${msg}</span>`;
+  box.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(120%)';setTimeout(()=>el.remove(),300);},2600);
+}
+
+/* ---------- Copy helper ---------- */
+async function copy(text){
+  try{ await navigator.clipboard.writeText(text); toast('Copied!','good'); }
+  catch(e){
+    const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select();
+    try{document.execCommand('copy');toast('Copied!','good');}catch(_){toast('Copy failed','bad');}
+    ta.remove();
+  }
+}
+
+/* ---------- History / favorites / usage ---------- */
+function record(module,result){
+  S.history.unshift({t:Date.now(),module,result:String(result)});
+  if(S.history.length>500) S.history.length=500;
+  S.usage[module]=(S.usage[module]||0)+1;
+  save(); renderDashboard(); renderHistory();
+}
+function addFavorite(module,result){
+  S.favorites.unshift({t:Date.now(),module,result:String(result)});
+  save(); renderFavorites(); renderDashboard(); toast('Added to favorites','good');
+}
+
+/* ---------- Navigation ---------- */
+const navItems=document.querySelectorAll('.nav-item');
+const pageOrder=['dashboard','names','numbers','teams','decision','wheel','dice','password','color','datetime','text','favorites','history','settings'];
+function go(page){
+  navItems.forEach(n=>n.classList.toggle('active',n.dataset.page===page));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));
+  closeSidebar();
+  if(page==='dashboard') renderDashboard();
+  if(page==='history') renderHistory();
+  if(page==='favorites') renderFavorites();
+  if(page==='names') renderNames();
+  if(page==='wheel') drawWheel();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+navItems.forEach(n=>n.addEventListener('click',()=>go(n.dataset.page)));
+document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.jump)));
+
+/* ---------- Sidebar (mobile) ---------- */
+const sidebar=document.getElementById('sidebar'), overlay=document.getElementById('sidebarOverlay');
+function closeSidebar(){sidebar.classList.remove('open');overlay.classList.remove('show');}
+document.getElementById('menuBtn').addEventListener('click',()=>{sidebar.classList.toggle('open');overlay.classList.toggle('show');});
+overlay.addEventListener('click',closeSidebar);
+
+/* ---------- Theme ---------- */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme',S.theme);
+  document.getElementById('themeBtn').textContent=S.theme==='dark'?'🌙':'☀️';
+  document.getElementById('setTheme').checked=S.theme==='dark';
+}
+function toggleTheme(){ S.theme=S.theme==='dark'?'light':'dark'; save(); applyTheme(); drawWheel(); }
+document.getElementById('themeBtn').addEventListener('click',toggleTheme);
+document.getElementById('setTheme').addEventListener('change',toggleTheme);
+
+/* ---------- Global search ---------- */
+const searchInput=document.getElementById('globalSearch');
+searchInput.addEventListener('input',e=>{
+  const q=e.target.value.toLowerCase().trim();
+  navItems.forEach(n=>{
+    const txt=n.textContent.toLowerCase();
+    n.style.display=(!q||txt.includes(q))?'':'none';
+  });
+});
+searchInput.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){ const first=[...navItems].find(n=>n.style.display!=='none'); if(first) go(first.dataset.page); }
+});
+
+/* ============================================================
+   MODULE 1 — NAME PICKER
+   ============================================================ */
+const nameList=document.getElementById('nameList');
+function renderNames(){
+  nameList.innerHTML='';
+  document.getElementById('nameCountLabel').textContent=S.names.length;
+  const weighted=document.getElementById('nameWeighted').checked;
+  S.names.forEach((n,i)=>{
+    const row=document.createElement('div'); row.className='list-item';
+    row.innerHTML=`<span class="grow">${escapeHtml(n.name)}</span>`;
+    if(weighted){
+      const w=document.createElement('input'); w.type='number'; w.min='0'; w.value=n.weight; w.className='mini-input';
+      w.title='Weight'; w.addEventListener('change',()=>{n.weight=Math.max(0,+w.value||0);save();});
+      row.appendChild(w);
+    }
+    const edit=document.createElement('button'); edit.className='btn sm ghost'; edit.textContent='✏️';
+    edit.onclick=()=>{const v=prompt('Edit name',n.name); if(v!==null&&v.trim()){n.name=v.trim();save();renderNames();}};
+    const del=document.createElement('button'); del.className='btn sm ghost'; del.textContent='🗑';
+    del.onclick=()=>{S.names.splice(i,1);save();renderNames();};
+    row.appendChild(edit); row.appendChild(del);
+    nameList.appendChild(row);
+  });
+}
+function addName(name){
+  name=name.trim(); if(!name) return;
+  S.names.push({name,weight:1}); save(); renderNames();
+}
+document.getElementById('nameAddBtn').addEventListener('click',()=>{
+  const inp=document.getElementById('nameInput'); addName(inp.value); inp.value=''; inp.focus();
+});
+document.getElementById('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter'){addName(e.target.value);e.target.value='';}});
+document.getElementById('namePasteBtn').addEventListener('click',()=>{
+  const txt=document.getElementById('namePaste').value;
+  const items=txt.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean);
+  items.forEach(x=>S.names.push({name:x,weight:1}));
+  save(); renderNames(); document.getElementById('namePaste').value='';
+  if(items.length) toast(`Added ${items.length} names`,'good');
+});
+document.getElementById('nameClear').addEventListener('click',()=>{
+  if(S.names.length && confirm('Clear all names?')){ S.names=[]; save(); renderNames(); }
+});
+document.getElementById('nameFile').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const items=String(r.result).split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean);
+    items.forEach(x=>S.names.push({name:x,weight:1})); save(); renderNames();
+    toast(`Imported ${items.length} names`,'good');
+  };
+  r.readAsText(f); e.target.value='';
+});
+document.getElementById('nameWeighted').addEventListener('change',renderNames);
+document.getElementById('namePick').addEventListener('click',()=>{
+  if(S.names.length===0){toast('Add some names first','bad');return;}
+  const weighted=document.getElementById('nameWeighted').checked;
+  const removeWin=document.getElementById('nameRemove').checked;
+  let count=Math.max(1,+document.getElementById('nameCount').value||1);
+  count=Math.min(count,S.names.length);
+  let pool=S.names.map((n,i)=>({...n,_i:i}));
+  const winners=[];
+  for(let k=0;k<count;k++){
+    let chosen;
+    if(weighted) chosen=RNG.weighted(pool.map(p=>({value:p,weight:p.weight})));
+    else chosen=RNG.pick(pool);
+    winners.push(chosen.name);
+    pool=pool.filter(p=>p!==chosen);
+    if(pool.length===0) break;
+  }
+  // animate
+  const box=document.getElementById('nameResult'); box.innerHTML='';
+  let ticks=0; const spin=setInterval(()=>{
+    box.innerHTML=`<span class="big-result">${escapeHtml(RNG.pick(S.names).name)}</span>`;
+    if(++ticks>12){
+      clearInterval(spin);
+      box.innerHTML=winners.map(w=>`<span class="pill-result">🏆 ${escapeHtml(w)}</span>`).join(' ');
+      const star=document.createElement('span'); star.className='fav-star'; star.textContent='⭐';
+      star.title='Save to favorites'; star.onclick=()=>addFavorite('Name Picker',winners.join(', '));
+      box.appendChild(star);
+      // history list
+      const hist=document.getElementById('nameHistory');
+      const item=document.createElement('div'); item.className='list-item win';
+      item.innerHTML=`<span class="grow">🏆 ${escapeHtml(winners.join(', '))}</span><span class="tag">${new Date().toLocaleTimeString()}</span>`;
+      hist.prepend(item);
+      record('Name Picker',winners.join(', '));
+      if(removeWin){ S.names=S.names.filter(n=>!winners.includes(n.name)); save(); renderNames(); }
+    }
+  },70);
+});
+
+/* ============================================================
+   MODULE 2 — NUMBER GENERATOR
+   ============================================================ */
+document.getElementById('numDecimal').addEventListener('change',e=>{
+  document.getElementById('numDecPlacesWrap').style.display=e.target.checked?'':'none';
+});
+document.getElementById('numGen').addEventListener('click',()=>{
+  let min=+document.getElementById('numMin').value, max=+document.getElementById('numMax').value;
+  if(min>max){[min,max]=[max,min];}
+  const count=Math.max(1,+document.getElementById('numCount').value||1);
+  const unique=document.getElementById('numUnique').checked;
+  const decimal=document.getElementById('numDecimal').checked;
+  const places=Math.max(0,+document.getElementById('numDecPlaces').value||2);
+  const results=[];
+  if(unique && !decimal){
+    const span=max-min+1;
+    if(count>span){toast('Range too small for unique count','bad');return;}
+    const pool=[]; for(let i=min;i<=max;i++) pool.push(i);
+    const sh=RNG.shuffle(pool); for(let i=0;i<count;i++) results.push(sh[i]);
+  } else {
+    for(let i=0;i<count;i++){
+      if(decimal){ results.push(+(RNG.float()*(max-min)+min).toFixed(places)); }
+      else results.push(RNG.int(min,max));
+    }
+  }
+  const box=document.getElementById('numResult'); box.innerHTML='';
+  let ticks=0; const spin=setInterval(()=>{
+    box.innerHTML=`<span class="big-result">${decimal?(RNG.float()*(max-min)+min).toFixed(places):RNG.int(min,max)}</span>`;
+    if(++ticks>10){
+      clearInterval(spin);
+      box.innerHTML = results.length===1
+        ? `<span class="big-result">${results[0]}</span>`
+        : results.map(r=>`<span class="pill-result">${r}</span>`).join(' ');
+      const star=document.createElement('span'); star.className='fav-star'; star.textContent='⭐';
+      star.onclick=()=>addFavorite('Numbers',results.join(', ')); box.appendChild(star);
+      const sum=results.reduce((a,b)=>a+b,0);
+      document.getElementById('numSum').textContent=`Sum: ${sum.toFixed(decimal?places:0)} · Avg: ${(sum/results.length).toFixed(2)}`;
+      record('Numbers',results.join(', '));
+    }
+  },60);
+});
+
+/* ============================================================
+   MODULE 3 — TEAM GENERATOR
+   ============================================================ */
+document.getElementById('teamMode').addEventListener('change',e=>{
+  document.getElementById('teamValLabel').textContent=e.target.value==='count'?'Teams':'Per team';
+});
+document.getElementById('teamNames').addEventListener('change',e=>{
+  document.getElementById('teamNamesInput').classList.toggle('hidden',!e.target.checked);
+});
+document.getElementById('teamGen').addEventListener('click',()=>{
+  const people=document.getElementById('teamPeople').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(people.length<2){toast('Add at least 2 people','bad');return;}
+  const mode=document.getElementById('teamMode').value;
+  const val=Math.max(1,+document.getElementById('teamVal').value||1);
+  const shuffled=RNG.shuffle(people);
+  let teamCount = mode==='count' ? val : Math.ceil(people.length/val);
+  teamCount=Math.min(teamCount,people.length);
+  const teams=Array.from({length:teamCount},()=>[]);
+  shuffled.forEach((p,i)=>teams[i%teamCount].push(p)); // round-robin = equal distribution
+  let customNames=[];
+  if(document.getElementById('teamNames').checked)
+    customNames=document.getElementById('teamNamesInput').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const box=document.getElementById('teamResult'); box.innerHTML='';
+  teams.forEach((team,i)=>{
+    const c=document.createElement('div'); c.className='card'; c.style.padding='14px';
+    const title=customNames[i]||`Team ${i+1}`;
+    c.innerHTML=`<h4 style="margin-bottom:8px">⚡ ${escapeHtml(title)} <span class="tag">(${team.length})</span></h4>`+
+      team.map(m=>`<div class="list-item" style="padding:7px 10px">${escapeHtml(m)}</div>`).join('');
+    box.appendChild(c);
+  });
+  record('Teams',`${teamCount} teams from ${people.length} people`);
+});
+
+/* ============================================================
+   MODULE 4 — DECISION MAKER
+   ============================================================ */
+document.getElementById('decGo').addEventListener('click',()=>{
+  const opts=document.getElementById('decOptions').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(opts.length<2){toast('Add at least 2 options','bad');return;}
+  const res=document.getElementById('decResult');
+  let ticks=0; const spin=setInterval(()=>{
+    res.textContent=RNG.pick(opts); res.style.opacity='.6';
+    setTimeout(()=>res.style.opacity='1',40);
+    if(++ticks>16){
+      clearInterval(spin);
+      const final=RNG.pick(opts); res.textContent=final;
+      record('Decision',final);
+    }
+  },80);
+});
+
+/* ============================================================
+   MODULE 5 — LUCKY WHEEL
+   ============================================================ */
+const wheelCanvas=document.getElementById('wheelCanvas');
+const wctx=wheelCanvas.getContext('2d');
+let wheelEntries=['Prize A','Prize B','Prize C','Prize D','Prize E','Prize F'];
+let wheelColors=[]; let wheelAngle=0; let spinning=false;
+const PALETTE=['#6d5efc','#23d5ee','#ff7eb3','#3ad29f','#ffb74d','#ff5d7a','#a78bfa','#34d399','#fbbf24','#60a5fa','#f472b6','#2dd4bf'];
+function genWheelColors(){ wheelColors=wheelEntries.map((_,i)=>PALETTE[i%PALETTE.length]); }
+function drawWheel(){
+  const n=wheelEntries.length; if(n===0) return;
+  if(wheelColors.length!==n) genWheelColors();
+  const size=wheelCanvas.width, r=size/2, cx=r, cy=r, seg=2*Math.PI/n;
+  wctx.clearRect(0,0,size,size);
+  for(let i=0;i<n;i++){
+    const a0=i*seg, a1=a0+seg;
+    wctx.beginPath(); wctx.moveTo(cx,cy); wctx.arc(cx,cy,r-4,a0,a1); wctx.closePath();
+    wctx.fillStyle=wheelColors[i]; wctx.fill();
+    // label
+    wctx.save(); wctx.translate(cx,cy); wctx.rotate(a0+seg/2);
+    wctx.textAlign='right'; wctx.fillStyle='#fff'; wctx.font='bold 16px sans-serif';
+    const label=wheelEntries[i].length>14?wheelEntries[i].slice(0,13)+'…':wheelEntries[i];
+    wctx.fillText(label, r-18, 6); wctx.restore();
+  }
+  // hub ring
+  wctx.beginPath(); wctx.arc(cx,cy,r-4,0,2*Math.PI); wctx.lineWidth=6;
+  wctx.strokeStyle='rgba(255,255,255,.25)'; wctx.stroke();
+}
+function updateWheel(){
+  const txt=document.getElementById('wheelEntries').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(txt.length>=2) wheelEntries=txt;
+  genWheelColors(); drawWheel();
+}
+document.getElementById('wheelEntries').value=wheelEntries.join('\n');
+document.getElementById('wheelUpdate').addEventListener('click',()=>{updateWheel();toast('Wheel updated','good');});
+document.getElementById('wheelShuffle').addEventListener('click',()=>{wheelColors=RNG.shuffle(PALETTE).slice(0,wheelEntries.length);drawWheel();});
+
+/* Web Audio tick + win sound (no external files) */
+let audioCtx=null;
+function beep(freq,dur=0.05,type='square',vol=0.04){
+  if(!document.getElementById('wheelSound').checked) return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type; o.frequency.value=freq; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(vol,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+dur);
+    o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+function winSound(){
+  if(!document.getElementById('wheelSound').checked) return;
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0.18,'sine',0.07),i*120));
+}
+function spinWheel(){
+  if(spinning||wheelEntries.length<2) return; spinning=true;
+  document.getElementById('wheelResult').style.display='none';
+  const n=wheelEntries.length, seg=360/n;
+  const winnerIdx=RNG.int(0,n-1);
+  const extraTurns=5+RNG.int(0,3);
+  // pointer at top (270deg in canvas terms); compute target so winner lands under pointer
+  const targetDeg = extraTurns*360 + (360 - (winnerIdx*seg + seg/2)) - 90 + 360;
+  wheelAngle += targetDeg;
+  wheelCanvas.style.transform=`rotate(${wheelAngle}deg)`;
+  // ticking
+  let tickCount=0; const ticker=setInterval(()=>{beep(900-tickCount*4);tickCount++;if(tickCount>40)clearInterval(ticker);},90);
+  setTimeout(()=>{
+    spinning=false; clearInterval(ticker);
+    const winner=wheelEntries[winnerIdx];
+    const rb=document.getElementById('wheelResult'); rb.style.display='inline-block';
+    rb.innerHTML=`🏆 ${escapeHtml(winner)} <span class="fav-star" style="margin-left:8px">⭐</span>`;
+    rb.querySelector('.fav-star').onclick=()=>addFavorite('Wheel',winner);
+    winSound(); record('Wheel',winner);
+    if(document.getElementById('wheelRemove').checked && wheelEntries.length>2){
+      wheelEntries.splice(winnerIdx,1);
+      document.getElementById('wheelEntries').value=wheelEntries.join('\n');
+      genWheelColors();
+      setTimeout(()=>{wheelAngle=0;wheelCanvas.style.transition='none';wheelCanvas.style.transform='rotate(0deg)';drawWheel();setTimeout(()=>wheelCanvas.style.transition='',50);},800);
+    }
+  },5100);
+}
+document.getElementById('wheelSpin').addEventListener('click',spinWheel);
+wheelCanvas.addEventListener('click',spinWheel);
+
+/* ============================================================
+   MODULE 6 — DICE / CARDS / COIN
+   ============================================================ */
+document.getElementById('diceRoll').addEventListener('click',()=>{
+  const sides=+document.getElementById('diceType').value.replace('D','');
+  const count=Math.min(12,Math.max(1,+document.getElementById('diceCount').value||1));
+  const box=document.getElementById('diceResult'); box.innerHTML='';
+  const dice=[];
+  for(let i=0;i<count;i++){
+    const d=document.createElement('div'); d.className='dice rolling'; d.textContent='?';
+    box.appendChild(d); dice.push(d);
+  }
+  let ticks=0; const spin=setInterval(()=>{
+    dice.forEach(d=>d.textContent=RNG.int(1,sides));
+    if(++ticks>8){
+      clearInterval(spin);
+      const vals=dice.map(d=>{const v=RNG.int(1,sides);d.textContent=v;d.classList.remove('rolling');return v;});
+      const total=vals.reduce((a,b)=>a+b,0);
+      document.getElementById('diceTotal').textContent=`Total: ${total}`;
+      record('Dice',`${count}×D${sides} → ${vals.join(', ')} (Σ${total})`);
+    }
+  },60);
+});
+const SUITS=[{s:'♠',c:'black'},{s:'♥',c:'red'},{s:'♦',c:'red'},{s:'♣',c:'black'}];
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+document.getElementById('cardDraw').addEventListener('click',()=>{
+  const suit=RNG.pick(SUITS), rank=RNG.pick(RANKS);
+  const box=document.getElementById('cardResult');
+  box.innerHTML=`<div class="playing-card ${suit.c}">
+    <span class="corner tl">${rank}<br>${suit.s}</span>${suit.s}
+    <span class="corner br">${rank}<br>${suit.s}</span></div>`;
+  record('Card',`${rank}${suit.s}`);
+});
+document.getElementById('coinFlip').addEventListener('click',()=>{
+  const box=document.getElementById('cardResult');
+  box.innerHTML=`<div class="coin flipping">?</div>`;
+  const coin=box.querySelector('.coin');
+  setTimeout(()=>{
+    const r=RNG.float()<0.5?'Heads':'Tails';
+    coin.textContent=r==='Heads'?'H':'T'; coin.classList.remove('flipping');
+    record('Coin',r);
+  },1000);
+});
+
+/* ============================================================
+   MODULE 7 — PASSWORD
+   ============================================================ */
+const pwLen=document.getElementById('pwLen');
+pwLen.addEventListener('input',()=>document.getElementById('pwLenVal').textContent=pwLen.value);
+function genPassword(){
+  const len=+pwLen.value;
+  let chars='';
+  if(document.getElementById('pwUpper').checked) chars+='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  if(document.getElementById('pwLower').checked) chars+='abcdefghijklmnopqrstuvwxyz';
+  if(document.getElementById('pwNum').checked) chars+='0123456789';
+  if(document.getElementById('pwSym').checked) chars+='!@#$%^&*()-_=+[]{};:,.<>?';
+  if(document.getElementById('pwNoSimilar').checked) chars=chars.replace(/[Il1O0]/g,'');
+  if(!chars){toast('Select at least one character set','bad');return;}
+  let pw='';
+  const u=new Uint32Array(len); (crypto.getRandomValues?crypto.getRandomValues(u):u.forEach((_,i)=>u[i]=Math.random()*1e9));
+  for(let i=0;i<len;i++) pw+=chars[u[i]%chars.length];
+  document.getElementById('pwResult').textContent=pw;
+  // strength
+  let score=0; if(/[a-z]/.test(pw))score++; if(/[A-Z]/.test(pw))score++; if(/[0-9]/.test(pw))score++;
+  if(/[^a-zA-Z0-9]/.test(pw))score++; if(len>=12)score++; if(len>=20)score++;
+  const pct=Math.min(100,score/6*100);
+  const labels=['Very weak','Weak','Fair','Good','Strong','Very strong','Excellent'];
+  const colors=['#ff5d7a','#ff5d7a','#ffb74d','#ffb74d','#3ad29f','#3ad29f','#23d5ee'];
+  document.getElementById('pwStrength').textContent=labels[score]||'—';
+  const bar=document.getElementById('pwStrengthBar'); bar.style.width=pct+'%'; bar.style.background=colors[score]||'#888';
+  record('Password',`${len} chars · ${labels[score]}`);
+}
+document.getElementById('pwGen').addEventListener('click',genPassword);
+document.getElementById('pwCopy').addEventListener('click',()=>{
+  const v=document.getElementById('pwResult').textContent; if(v&&v!=='—') copy(v);
+});
+
+/* ============================================================
+   MODULE 8 — COLOR
+   ============================================================ */
+function hslFromRgb(r,g,b){
+  r/=255;g/=255;b/=255; const max=Math.max(r,g,b),min=Math.min(r,g,b); let h,s,l=(max+min)/2;
+  if(max===min){h=s=0;} else { const d=max-min; s=l>0.5?d/(2-max-min):d/(max+min);
+    switch(max){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;default:h=(r-g)/d+4;} h/=6; }
+  return [Math.round(h*360),Math.round(s*100),Math.round(l*100)];
+}
+function randColor(){
+  const r=RNG.int(0,255),g=RNG.int(0,255),b=RNG.int(0,255);
+  const hex='#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const hsl=hslFromRgb(r,g,b);
+  return {r,g,b,hex,rgb:`rgb(${r}, ${g}, ${b})`,hsl:`hsl(${hsl[0]}, ${hsl[1]}%, ${hsl[2]}%)`};
+}
+let curColor=randColor();
+function showColor(c){
+  curColor=c;
+  document.getElementById('colorPreview').style.background=c.hex;
+  document.getElementById('colorHex').textContent=c.hex.toUpperCase();
+  document.getElementById('colorRgb').textContent=c.rgb;
+  document.getElementById('colorHsl').textContent=c.hsl;
+}
+document.getElementById('colorGen').addEventListener('click',()=>{const c=randColor();showColor(c);record('Color',c.hex);});
+['colorHex','colorRgb','colorHsl'].forEach(id=>document.getElementById(id).addEventListener('click',e=>copy(e.target.textContent)));
+function genPalette(silent){
+  const box=document.getElementById('colorPaletteBox'); box.innerHTML='';
+  for(let i=0;i<5;i++){
+    const c=randColor();
+    const sw=document.createElement('div'); sw.className='swatch'; sw.style.background=c.hex;
+    sw.innerHTML=`<div class="code">${c.hex.toUpperCase()}</div>`;
+    sw.onclick=()=>copy(c.hex.toUpperCase());
+    box.appendChild(sw);
+  }
+  if(silent!==true) record('Color','palette');
+}
+document.getElementById('colorPalette').addEventListener('click',()=>genPalette());
+
+/* ============================================================
+   MODULE 9 — DATE & TIME
+   ============================================================ */
+document.getElementById('dtDateGen').addEventListener('click',()=>{
+  const f=document.getElementById('dtFrom').value, tt=document.getElementById('dtTo').value;
+  let from=f?new Date(f).getTime():new Date(2000,0,1).getTime();
+  let to=tt?new Date(tt).getTime():new Date(2030,11,31).getTime();
+  if(from>to)[from,to]=[to,from];
+  const d=new Date(from+RNG.float()*(to-from));
+  const str=d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('dtDateResult').innerHTML=`<span class="big-result" style="font-size:24px">${str}</span>`;
+  record('Date',str);
+});
+document.getElementById('dtTimeGen').addEventListener('click',()=>{
+  const h=RNG.int(0,23),m=RNG.int(0,59),s=RNG.int(0,59);
+  const str=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  document.getElementById('dtTimeResult').innerHTML=`<span class="big-result">${str}</span>`;
+  record('Time',str);
+});
+
+/* ============================================================
+   MODULE 10 — TEXT / QUOTES / EMOJI
+   ============================================================ */
+const QUOTES=[
+  "The best way to predict the future is to invent it. — Alan Kay",
+  "Simplicity is the ultimate sophistication. — Leonardo da Vinci",
+  "Stay hungry, stay foolish. — Steve Jobs",
+  "Whether you think you can or you can't, you're right. — Henry Ford",
+  "Luck is what happens when preparation meets opportunity. — Seneca",
+  "The only way to do great work is to love what you do. — Steve Jobs",
+  "Done is better than perfect. — Sheryl Sandberg",
+  "It always seems impossible until it's done. — Nelson Mandela",
+  "Creativity is intelligence having fun. — Albert Einstein",
+  "Fortune favors the bold. — Virgil",
+  "Quality is not an act, it is a habit. — Aristotle",
+  "If you can dream it, you can do it. — Walt Disney"
+];
+const EMOJIS=['😀','😎','🤖','🎉','🚀','🌈','🔥','💡','🎲','🍀','⭐','🦄','🐉','🌟','🎯','🍕','🎸','🏆','💎','🎨','🧩','🪐','🍩','🎁','👑','🐙','🦋','🌸','⚡','🎮'];
+document.getElementById('quoteGen').addEventListener('click',()=>{
+  const q=RNG.pick(QUOTES);
+  document.getElementById('quoteResult').innerHTML=`“${escapeHtml(q)}”`;
+  record('Quote',q);
+});
+document.getElementById('emojiGen').addEventListener('click',()=>{
+  const n=Math.min(20,Math.max(1,+document.getElementById('emojiCount').value||1));
+  let out=''; for(let i=0;i<n;i++) out+=RNG.pick(EMOJIS);
+  document.getElementById('emojiResult').textContent=out;
+  record('Emoji',out);
+});
+document.getElementById('textGen').addEventListener('click',()=>{
+  const items=document.getElementById('textCustom').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(!items.length){toast('Add some items','bad');return;}
+  const r=RNG.pick(items);
+  document.getElementById('textResult').innerHTML=`<span class="big-result" style="font-size:28px">${escapeHtml(r)}</span>`;
+  record('Text',r);
+});
+
+/* ============================================================
+   DASHBOARD / HISTORY / FAVORITES rendering
+   ============================================================ */
+function renderDashboard(){
+  document.getElementById('statTotal').textContent=S.history.length;
+  const today=new Date().toDateString();
+  document.getElementById('statToday').textContent=S.history.filter(h=>new Date(h.t).toDateString()===today).length;
+  document.getElementById('statFav').textContent=S.favorites.length;
+  // usage chart
+  const usage=Object.entries(S.usage).sort((a,b)=>b[1]-a[1]);
+  const max=Math.max(1,...usage.map(u=>u[1]));
+  const chart=document.getElementById('usageChart');
+  chart.innerHTML = usage.length? usage.map(([k,v])=>`
+    <div class="bar-row"><span class="name">${escapeHtml(k)}</span>
+    <div class="bar-track"><div class="bar-fill" style="width:${v/max*100}%"></div></div>
+    <b>${v}</b></div>`).join('') : '<p class="muted">No data yet — start generating!</p>';
+  // recent
+  const recent=document.getElementById('dashRecent');
+  recent.innerHTML = S.history.slice(0,6).map(h=>`
+    <div class="list-item"><span class="grow">${escapeHtml(h.result)}</span>
+    <span class="tag">${escapeHtml(h.module)}</span></div>`).join('') || '<p class="muted">Nothing yet.</p>';
+}
+function renderHistory(filter=''){
+  const body=document.getElementById('histBody');
+  const q=filter.toLowerCase();
+  const rows=S.history.filter(h=>!q||h.module.toLowerCase().includes(q)||h.result.toLowerCase().includes(q));
+  body.innerHTML=rows.slice(0,200).map(h=>`<tr>
+    <td class="muted">${new Date(h.t).toLocaleString()}</td>
+    <td><span class="chip">${escapeHtml(h.module)}</span></td>
+    <td>${escapeHtml(h.result)}</td>
+    <td><span class="fav-star" data-fav="${encodeURIComponent(JSON.stringify({m:h.module,r:h.result}))}">⭐</span></td>
+  </tr>`).join('') || '<tr><td colspan="4" class="muted center">No history.</td></tr>';
+  body.querySelectorAll('.fav-star').forEach(s=>s.onclick=()=>{const d=JSON.parse(decodeURIComponent(s.dataset.fav));addFavorite(d.m,d.r);});
+}
+document.getElementById('histSearch').addEventListener('input',e=>renderHistory(e.target.value));
+document.getElementById('histClear').addEventListener('click',()=>{
+  if(confirm('Clear all history?')){S.history=[];S.usage={};save();renderHistory();renderDashboard();}
+});
+function renderFavorites(){
+  const box=document.getElementById('favList');
+  box.innerHTML=S.favorites.map((f,i)=>`<div class="list-item">
+    <span class="fav-star on">⭐</span>
+    <span class="grow">${escapeHtml(f.result)}</span>
+    <span class="tag">${escapeHtml(f.module)}</span>
+    <button class="btn sm ghost" data-rmfav="${i}">🗑</button></div>`).join('') || '<p class="muted">No favorites yet. Tap the ⭐ on any result.</p>';
+  box.querySelectorAll('[data-rmfav]').forEach(b=>b.onclick=()=>{S.favorites.splice(+b.dataset.rmfav,1);save();renderFavorites();renderDashboard();});
+}
+
+/* ============================================================
+   SETTINGS — import / export / reset
+   ============================================================ */
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='randomlab-data.json'; a.click(); URL.revokeObjectURL(a.href);
+  toast('Data exported','good');
+});
+document.getElementById('importFile').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{ const data=JSON.parse(r.result); S=Object.assign({},DEFAULT_STATE,data); save(); bootRefresh(); toast('Data imported','good'); }
+    catch(err){ toast('Invalid file','bad'); }
+  };
+  r.readAsText(f); e.target.value='';
+});
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  if(confirm('This erases ALL saved data. Continue?')){ localStorage.removeItem('randomlab'); S=JSON.parse(JSON.stringify(DEFAULT_STATE)); bootRefresh(); toast('Everything reset','good'); }
+});
+
+/* ============================================================
+   Keyboard shortcuts
+   ============================================================ */
+document.addEventListener('keydown',e=>{
+  const tag=(e.target.tagName||'').toLowerCase();
+  const typing=tag==='input'||tag==='textarea'||tag==='select';
+  if(e.key==='/'&&!typing){e.preventDefault();searchInput.focus();return;}
+  if(e.key==='Escape'){closeSidebar();searchInput.blur();return;}
+  if(typing) return;
+  const k=e.key.toLowerCase();
+  if(k==='d'){toggleTheme();return;}
+  if(k>='1'&&k<='9'){const idx=+k;if(pageOrder[idx]){go(pageOrder[idx]);}return;}
+  if(k==='g'){ // generate on current page
+    const active=[...navItems].find(n=>n.classList.contains('active'))?.dataset.page;
+    const map={names:'namePick',numbers:'numGen',teams:'teamGen',decision:'decGo',dice:'diceRoll',password:'pwGen',color:'colorGen'};
+    if(active==='wheel'){spinWheel();return;}
+    if(map[active]) document.getElementById(map[active]).click();
+  }
+});
+
+/* ---------- util ---------- */
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ============================================================
+   Boot
+   ============================================================ */
+function bootRefresh(){
+  applyTheme(); applyLang(); renderNames(); renderDashboard(); renderHistory(); renderFavorites();
+  showColor(curColor); genPalette(true); updateWheel();
+}
+document.getElementById('langSelect').addEventListener('change',e=>{S.lang=e.target.value;save();applyLang();});
+// default date range
+document.getElementById('dtFrom').value='2000-01-01';
+document.getElementById('dtTo').value='2030-12-31';
+bootRefresh();
+console.log('%cRandomLab ready 🎲','color:#6d5efc;font-weight:bold;font-size:14px');
+</script>
+</body>
+</html>
